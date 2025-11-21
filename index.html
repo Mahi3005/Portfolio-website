@@ -6,6 +6,8 @@
     <title>Dhruv Vyas // ML Developer Portfolio (Quantum Edition)</title>
     <!-- Load Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Tone.js for audio synthesis (required for piano tune) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
     <style>
         /* Custom scroll behavior for smooth navigation */
         html {
@@ -13,7 +15,7 @@
             font-family: 'Inter', sans-serif;
         }
         
-        /* Define CSS variables for the new, unique color palette */
+        /* Define CSS variables for the unique color palette */
         :root {
             --primary-bg: #0D1117; /* Deep Navy/Charcoal (GitHub Dark Mode base) */
             --secondary-bg: #161B22; /* Slightly Lighter Background for Cards */
@@ -37,15 +39,23 @@
         .bg-amber { background-color: var(--accent-amber); }
         .border-teal-custom { border-color: var(--accent-teal); }
 
+        /* Keyframe for the subtle glow effect on hover */
+        @keyframes amber-pulse {
+            0%, 100% { box-shadow: 0 0 0 rgba(255, 215, 0, 0.5); }
+            50% { box-shadow: 0 0 10px 4px rgba(255, 215, 0, 0.8); }
+        }
+
         /* Card Hover Effect (Sophisticated Lift & Glow) */
         .card-hover {
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
             border: 1px solid var(--secondary-bg); /* Base border */
         }
         .card-hover:hover {
-            transform: translateY(-4px) scale(1.01); /* Gentle lift and slight scale */
-            border-color: var(--accent-teal); /* Teal border highlight */
-            box-shadow: 0 10px 20px rgba(0, 255, 255, 0.2); /* Soft Teal shadow */
+            transform: translateY(-4px) scale(1.05); /* Gentle lift and slight scale */
+            border-color: var(--accent-amber); /* Amber border highlight */
+            box-shadow: 0 10px 20px rgba(255, 215, 0, 0.3); /* Soft Amber shadow */
+            animation: amber-pulse 0.4s ease-out forwards; /* Apply pulse animation */
+            cursor: pointer;
         }
 
         /* Typewriter Animation - Use Amber for the Cursor */
@@ -102,23 +112,76 @@
         .code-literal { color: #A6E22E; } /* Green for literals (strings/numbers) */
     </style>
     <script>
-        // Function to handle the typewriter effect cleanup
+        // --- TONE.JS AUDIO LOGIC ---
+        let synth = null;
+        let isAudioInitialized = false;
+
+        // Function to initialize the audio context and synthesizer
+        function initializeAudio() {
+            if (isAudioInitialized) return;
+            try {
+                // Ensure the Tone.js context is started
+                Tone.start();
+                
+                // --- NEW INSTRUMENT: MembraneSynth for a futuristic, bell/percussion sound ---
+                synth = new Tone.MembraneSynth({
+                    pitchDecay: 0.02, // Controls the rate of pitch drop
+                    octaves: 3,
+                    envelope: {
+                        attack: 0.001,
+                        decay: 0.4, // Quick decay for a punchy sound
+                        sustain: 0.01, // Almost no sustain
+                        release: 0.5,
+                    },
+                    volume: -15 // Slightly quieter than before
+                }).toDestination();
+                
+                isAudioInitialized = true;
+                console.log("Audio context and synth initialized with MembraneSynth.");
+            } catch (error) {
+                console.error("Failed to initialize Tone.js audio:", error);
+            }
+        }
+
+        // Function to play a specific note based on the hovered element
+        function playNote(event) {
+            // Check if we are hovering over a skill card
+            const card = event.currentTarget;
+            const note = card.getAttribute('data-note');
+            
+            // 1. Initialize audio if not done yet (handles initial user click requirement)
+            initializeAudio(); 
+            
+            // 2. Play the note
+            if (synth && note) {
+                const duration = "8n"; // Eighth note duration (very short and punchy)
+                synth.triggerAttackRelease(note, duration);
+            }
+        }
+
+        // --- GENERAL WINDOW LOAD LOGIC ---
         window.onload = function() {
+            // Standard portfolio initialization
             const typewriter = document.querySelector('.typewriter h2');
             if (typewriter) {
                 typewriter.addEventListener('animationend', () => {
-                    typewriter.style.borderRight = 'none'; 
-                    // Remove blink-caret keyframes dynamically
-                    const styleSheet = document.styleSheets[0];
-                    for (let i = 0; i < styleSheet.cssRules.length; i++) {
-                        if (styleSheet.cssRules[i].name === 'blink-caret') {
-                            styleSheet.deleteRule(i); 
-                            break;
-                        }
-                    }
+                    typewriter.style.borderRight = 'none';
                 });
             }
             document.getElementById('current-year').textContent = new Date().getFullYear();
+
+            // --- ATTACH HOVER EVENTS TO SKILL BOXES ---
+            const skillCards = document.querySelectorAll('#skills .card-hover');
+            
+            skillCards.forEach(card => {
+                // Play the specific note assigned to this card on mouseenter
+                card.addEventListener('mouseenter', playNote);
+            });
+
+            // IMPORTANT: Attach a one-time click listener to the body to ensure the AudioContext starts
+            // This is a browser requirement for web audio.
+            document.body.addEventListener('click', initializeAudio, { once: true });
+            document.body.addEventListener('touchstart', initializeAudio, { once: true });
         };
     </script>
 </head>
@@ -145,14 +208,14 @@
         <section id="hero" class="pt-20 pb-32 text-center md:text-left">
             <div class="md:grid md:grid-cols-12 md:gap-8 md:items-center">
                 <div class="md:col-span-7">
-                    <p class="text-lg font-medium text-teal mb-3 uppercase tracking-widest">MACHINE LEARNING ENGINEER</p>
+                    <p class="text-lg font-medium text-teal mb-3 uppercase tracking-widest">MACHINE LEARNING ENGINEER | DATA SCIENCE</p>
                     <h1 class="text-6xl sm:text-7xl lg:text-8xl font-black tracking-tighter text-white mb-4 leading-tight">
                         DHRUV <span class="text-amber">VYAS</span>
                     </h1>
                     
                     <div class="typewriter min-h-[4rem] sm:min-h-[3rem] flex items-start sm:items-center justify-center md:justify-start pb-6">
                         <h2 class="text-xl sm:text-2xl font-light text-gray-400 mb-0">
-                            Building Trustworthy AI, one clean pipeline at a time.
+                            Expert in Structured Problem-Solving and Building Trustworthy AI.
                         </h2>
                     </div>
 
@@ -202,10 +265,10 @@
             <h3 class="text-4xl font-extrabold text-center text-white mb-12 tracking-wide border-b-2 border-teal/30 inline-block px-4 pb-2">Professional Summary</h3>
             <div class="max-w-4xl mx-auto bg-secondary-bg p-8 rounded-2xl shadow-3xl border border-teal/10">
                 <p class="text-xl text-gray-300 leading-relaxed mb-6 font-light">
-                    As a dedicated Computer Engineering student (CGPA 8.00) with deep expertise in **AI and Data Science**, I specialize in transforming complex, chaotic data into highly accurate and reliable predictive models. My focus is on **structured problem-solving, model reasoning, and maintainability** to ensure AI solutions are both trustworthy and production-ready.
+                    As a dedicated Computer Engineering student (CGPA 8.00) with deep expertise in **AI and Data Science**, I specialize in transforming complex, chaotic data into highly accurate and reliable predictive models. My approach is defined by **structured problem-solving, analytical thinking, and a commitment to model reasoning** to ensure AI solutions are trustworthy and production-ready for global teams.
                 </p>
                 <p class="text-xl text-gray-300 leading-relaxed mb-6 font-light">
-                    My technical fluency spans **PyTorch, Scikit-learn, and robust pipeline development (FastAPI)**. I thrive in competitive environments, proven by my track record in hackathons, delivering high-impact, secure (Nillion NADA), and efficient end-to-end applications.
+                    My technical fluency spans **PyTorch, Scikit-learn, C++, Java, and robust pipeline development (FastAPI)**. I leverage my strong foundation in **DSA and Competitive Programming** to write highly efficient code. I deliver high-impact, secure, and efficient end-to-end applications, proven by multiple hackathon wins.
                 </p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-8">
                     <div class="bg-primary-bg/50 p-6 rounded-xl card-hover">
@@ -223,7 +286,7 @@
                             <span class="mr-3 text-2xl">🏆</span> Notable Achievements
                         </h4>
                         <ul class="list-none text-gray-300 space-y-2 text-sm">
-                            <li>**1st Place:** BH Gardi Hackathon (Emergency ML Assistant)</li>
+                            <li>**1st Place:** BH Gardi College Hackathon (Emergency ML Assistant)</li>
                             <li>**3rd Place:** Hack Verse India (Secure HealthGuard AI w/ NADA)</li>
                         </ul>
                     </div>
@@ -242,67 +305,74 @@
             <h3 class="text-4xl font-extrabold text-center text-white mb-12 tracking-wide border-b-2 border-teal/30 inline-block px-4 pb-2">Technical Competencies</h3>
             <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 gap-6">
 
-                <!-- Skill Card: Python -->
-                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center">
+                <!-- Skill Card: Python (C4) -->
+                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center" data-note="C4">
                     <p class="text-4xl mb-2">🐍</p>
                     <h4 class="text-lg font-bold text-teal">Python</h4>
-                    <p class="text-xs text-gray-500">ML Base</p>
+                    <p class="text-xs text-gray-500">Core ML</p>
                 </div>
                 
-                <!-- Skill Card: PyTorch -->
-                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center">
+                <!-- Skill Card: C++ (D4) -->
+                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center" data-note="D4">
+                    <p class="text-4xl mb-2">++</p>
+                    <h4 class="text-lg font-bold text-teal">C++</h4>
+                    <p class="text-xs text-gray-500">DSA / CP</p>
+                </div>
+
+                <!-- Skill Card: Java (E4) -->
+                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center" data-note="E4">
+                    <p class="text-4xl mb-2">☕</p>
+                    <h4 class="text-lg font-bold text-teal">Java</h4>
+                    <p class="text-xs text-gray-500">Programming</p>
+                </div>
+
+                <!-- Skill Card: PyTorch (F4) -->
+                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center" data-note="F4">
                     <p class="text-4xl mb-2">🧠</p>
                     <h4 class="text-lg font-bold text-teal">PyTorch</h4>
                     <p class="text-xs text-gray-500">Deep Learning</p>
                 </div>
 
-                <!-- Skill Card: Scikit-learn -->
-                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center">
+                <!-- Skill Card: Scikit-learn (G4) -->
+                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center" data-note="G4">
                     <p class="text-4xl mb-2">📊</p>
                     <h4 class="text-lg font-bold text-teal">Scikit-learn</h4>
                     <p class="text-xs text-gray-500">Classic ML</p>
                 </div>
 
-                <!-- Skill Card: NumPy/Pandas -->
-                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center">
+                <!-- Skill Card: NumPy/Pandas (A4) -->
+                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center" data-note="A4">
                     <p class="text-4xl mb-2">📈</p>
                     <h4 class="text-lg font-bold text-teal">Data Stack</h4>
                     <p class="text-xs text-gray-500">NumPy, Pandas</p>
                 </div>
                 
-                <!-- Skill Card: FastAPI -->
-                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center">
+                <!-- Skill Card: FastAPI (B4) -->
+                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center" data-note="B4">
                     <p class="text-4xl mb-2">🚀</p>
                     <h4 class="text-lg font-bold text-teal">FastAPI</h4>
                     <p class="text-xs text-gray-500">Model Serving</p>
                 </div>
                 
-                <!-- Skill Card: MySQL -->
-                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center">
+                <!-- Skill Card: MySQL (C5) -->
+                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center" data-note="C5">
                     <p class="text-4xl mb-2">🗄️</p>
                     <h4 class="text-lg font-bold text-teal">MySQL</h4>
                     <p class="text-xs text-gray-500">Database</p>
                 </div>
 
-                <!-- Skill Card: C++ -->
-                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center">
-                    <p class="text-4xl mb-2">⚙️</p>
-                    <h4 class="text-lg font-bold text-teal">C++</h4>
-                    <p class="text-xs text-gray-500">DSA/CP</p>
-                </div>
-
-                <!-- Skill Card: JavaScript -->
-                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center">
+                <!-- Skill Card: JavaScript (D5) -->
+                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center" data-note="D5">
                     <p class="text-4xl mb-2">💻</p>
-                    <h4 class="text-lg font-bold text-teal">JavaScript</h4>
-                    <p class="text-xs text-gray-500">Web Basics</p>
+                    <h4 class="text-lg font-bold text-teal">JS/Web</h4>
+                    <p class="text-xs text-gray-500">Frontend</p>
                 </div>
                 
-                <!-- Skill Card: Git -->
-                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center">
+                <!-- Skill Card: Git (E5) -->
+                <div class="bg-secondary-bg p-6 rounded-xl shadow-xl card-hover text-center" data-note="E5">
                     <p class="text-4xl mb-2">🔗</p>
                     <h4 class="text-lg font-bold text-teal">Git/GitHub</h4>
-                    <p class="text-xs text-gray-500">Version Control</p>
+                    <p class="text-xs text-gray-500">DevOps Tooling</p>
                 </div>
 
             </div>
@@ -315,16 +385,16 @@
                 
                 <!-- Project 1: Blind Care Stroke Risk Prediction System -->
                 <div class="bg-secondary-bg p-8 rounded-2xl shadow-2xl card-hover">
-                    <h4 class="text-2xl font-bold text-amber mb-2">BlindCare: E2E Stroke Risk App</h4>
+                    <h4 class="text-2xl font-bold text-amber mb-2">BlindCare: E2E Emergency Risk Prediction</h4>
                     
                     <div class="flex flex-wrap gap-2 mb-4">
                         <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">FastAPI</span>
                         <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">MLOps E2E</span>
-                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">System Design</span>
+                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">1st Place Hackathon</span>
                     </div>
 
                     <p class="text-gray-300 mb-4">
-                        A complete End-to-End ML application designed for real-time risk assessment in emergency healthcare. I implemented the **FastAPI backend** to serve predictions and focused on a highly **modular and maintainable architecture** for production deployment.
+                        Award-winning End-to-End ML application for real-time risk assessment in emergency healthcare. I implemented the **FastAPI backend** for scalable prediction serving, focusing on highly **modular architecture** and real-time decision logic.
                     </p>
                     <a href="https://github.com/Mahi3005/BlindCare" target="_blank" rel="noopener noreferrer" class="text-md font-bold text-teal hover:text-amber transition duration-300 inline-flex items-center group">
                         View Code on GitHub 
@@ -337,13 +407,13 @@
                     <h4 class="text-2xl font-bold text-amber mb-2">Customer Churn Prediction (80% Acc.)</h4>
 
                     <div class="flex flex-wrap gap-2 mb-4">
-                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">Scikit-learn</span>
-                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">Random Forest</span>
-                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">Data Analysis</span>
+                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">Logistic Regression</span>
+                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">Scikit-learn Pipelines</span>
+                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">Actionable Insights</span>
                     </div>
 
                     <p class="text-gray-300 mb-4">
-                        Developed and optimized classification models (Logistic Regression, Random Forest) for predicting customer attrition. Achieved **80% accuracy** through rigorous feature engineering and cross-validation, providing direct, **actionable business insights.**
+                        Developed and optimized classification models (Logistic Regression, Random Forest) for predicting customer attrition. Achieved **80% accuracy** through rigorous **feature scaling, encoding, and cross-validation**, providing direct, actionable business insights.
                     </p>
                     <a href="https://github.com/Mahi3005/Customer-Churn-Prediction-Model/tree/master" target="_blank" rel="noopener noreferrer" class="text-md font-bold text-teal hover:text-amber transition duration-300 inline-flex items-center group">
                         View Code on GitHub 
@@ -353,16 +423,16 @@
 
                 <!-- Project 3: HealthGuard AI - Secure Diabetes Prediction -->
                 <div class="bg-secondary-bg p-8 rounded-2xl shadow-2xl card-hover">
-                    <h4 class="text-2xl font-bold text-amber mb-2">HealthGuard AI: Secure Prediction (NADA)</h4>
+                    <h4 class="text-2xl font-bold text-amber mb-2">HealthGuard AI: Secure Compute Prediction</h4>
                     
                     <div class="flex flex-wrap gap-2 mb-4">
-                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">Secure Compute</span>
-                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">Hackathon Winner</span>
-                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">Data Privacy</span>
+                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">Nillion NADA</span>
+                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">Secure Computation</span>
+                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">3rd Place Hackathon</span>
                     </div>
 
                     <p class="text-gray-300 mb-4">
-                        Award-winning project utilizing the **Nillion NADA library** for secure, privacy-preserving computation. Developed a robust model for diabetes prediction, demonstrating proficiency in cutting-edge, secure machine learning methods.
+                        Award-winning project utilizing the **Nillion NADA library** for secure, privacy-preserving computation. Developed a robust Diabetes Prediction System, demonstrating proficiency in cutting-edge, secure ML methods and data privacy.
                     </p>
                     <a href="https://github.com/Mahi3005/Updated Repo Nada" target="_blank" rel="noopener noreferrer" class="text-md font-bold text-teal hover:text-amber transition duration-300 inline-flex items-center group">
                         View Code on GitHub 
@@ -370,21 +440,21 @@
                     </a>
                 </div>
 
-                <!-- Project 4: Competitive Programming / DSA -->
+                <!-- Project 4: College Website Management / Leadership -->
                 <div class="bg-secondary-bg p-8 rounded-2xl shadow-2xl card-hover">
-                    <h4 class="text-2xl font-bold text-amber mb-2">Competitive Programming / DSA</h4>
+                    <h4 class="text-2xl font-bold text-amber mb-2">IT Systems & Website Management</h4>
                     
                     <div class="flex flex-wrap gap-2 mb-4">
-                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">C++ & Python</span>
-                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">Algorithm Design</span>
-                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">Time/Space Complexity</span>
+                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">WordPress</span>
+                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">Security & Performance</span>
+                        <span class="text-xs font-semibold text-primary bg-teal px-3 py-1 rounded-full">Leadership</span>
                     </div>
 
                     <p class="text-gray-300 mb-4">
-                        Strong foundation in Data Structures and Algorithms. I actively participate in problem-solving platforms, ensuring my core software engineering and analytical skills are sharp, efficient, and optimized for performance.
+                        Managed and maintained the official college website (WordPress), ensuring optimal performance, security, and content updates. This role involved **leadership and clear communication** with faculty to customize functionalities and themes.
                     </p>
-                    <a href="#skills" class="text-md font-bold text-teal hover:text-amber transition duration-300 inline-flex items-center group">
-                        View Skills Section 
+                    <a href="#contact" class="text-md font-bold text-teal hover:text-amber transition duration-300 inline-flex items-center group">
+                        Connect to Discuss 
                         <svg class="w-5 h-5 ml-1 group-hover:translate-x-1 transition duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
                     </a>
                 </div>
